@@ -67,6 +67,8 @@ public partial class SettingsWindow : Window
     public void LoadToUi()
     {
         UmuRunPathBox.Text = _settings.UmuRunPath;
+        // Empty = auto: show what would be used (bundled umu, else system).
+        UmuRunPathBox.PlaceholderText = "auto: " + UmuResolver.AutoHint();
         EnvironmentBox.Text = _settings.WineEnvironment;
 
         DisplayModeCombo.SelectedIndex = _settings.DisplayMode;

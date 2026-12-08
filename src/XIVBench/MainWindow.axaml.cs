@@ -21,10 +21,27 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        BenchmarkDefaults.EnsureCreated();
         _settings = BenchmarkSettings.Load();
         BenchmarkPathBox.Text = _settings.BenchmarkPath;
         PrefixPathBox.Text = _settings.PrefixPath;
         ConfigPathBox.Text = _settings.ConfigPath;
+        _ = EnsureUmuAsync();
+    }
+
+    /// <summary>
+    /// Keeps the bundled umu-launcher up to date (downloads it when missing or
+    /// outdated). Launches fall back to the system umu-run when this fails.
+    /// </summary>
+    private async Task EnsureUmuAsync()
+    {
+        var tag = await UmuInstaller.EnsureInstalledAsync();
+        if (_running)
+            return;
+        if (tag is not null)
+            SetStatus($"umu-launcher {tag} ready.");
+        else
+            SetStatus("umu-launcher not installed — falling back to the system umu-run.", error: true);
     }
 
     private async void BrowseBenchmark_Click(object? sender, RoutedEventArgs e) =>
@@ -97,9 +114,9 @@ public partial class MainWindow : Window
         if (warnings.Count > 0)
             SetStatus(string.Join(" ", warnings));
 
-        if (!File.Exists(_settings.UmuRunPath))
+        if (UmuResolver.Resolve(_settings) is null)
         {
-            SetStatus($"umu-run executable not found: {_settings.UmuRunPath} (set it in Settings).", error: true);
+            SetStatus("umu-run not found — it downloads automatically on startup; check Settings or your network.", error: true);
             return;
         }
 
@@ -116,11 +133,14 @@ public partial class MainWindow : Window
             }
         }
 
+        // Copy the selected game config into the prefix's My Games folder.
+        UmuLauncher.DeployGameConfig(_settings);
+
         EvercoldLauncher.UpdateBenchmarkIni(_settings.BenchmarkPath, width, height);
 
         var cmdline = EvercoldLauncher.BuildLaunchArgs(_settings, characterCreation);
         string exe = EvercoldLauncher.BenchmarkExePath(_settings.BenchmarkPath);
-        string logPath = Path.Combine(_settings.ConfigPath, "logs",
+        string logPath = Path.Combine(XdgStorage.LogsRoot,
             $"evercold-{DateTime.Now:yyyyMMdd-HHmmss}.log");
 
         SetRunning(true);

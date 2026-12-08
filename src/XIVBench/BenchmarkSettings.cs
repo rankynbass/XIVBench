@@ -14,14 +14,31 @@ public static class BenchmarkDefaults
 
     public static string BenchmarkPath => Under("Games", "ffxiv-benchmarks", "evercold");
     public static string PrefixPath => Under("Games", "ffxiv-benchmarks", "prefix");
-    public static string ConfigPath => Under("Games", "ffxiv-benchmarks", "ffxivConfig");
+
+    /// <summary>
+    /// An existing game config folder: XIVLauncher.Core's ffxivConfig
+    /// (~/.xlcore/ffxivConfig) or XIVonLinux's. On launch every file in it is
+    /// copied into the prefix's "My Games" folder.
+    /// </summary>
+    public static string ConfigPath => Under(".xlcore", "ffxivConfig");
+
+    /// <summary>Old settings/config location — used once for migration.</summary>
+    public static string OldConfigPath => Under("Games", "ffxiv-benchmarks", "ffxivConfig");
+
+    /// <summary>Creates the default folders if they do not exist.</summary>
+    public static void EnsureCreated()
+    {
+        Directory.CreateDirectory(BenchmarkPath);
+        Directory.CreateDirectory(PrefixPath);
+        Directory.CreateDirectory(ConfigPath);
+    }
 }
 
 /// <summary>
 /// All XIVBench settings: folders (main window), umu/Proton runtime and graphics
 /// options (settings window). The field set mirrors doitsujin/ffxiv-benchmark-launcher's
 /// [wine]/[graphics] config (its wine executable becomes umu-run). Persisted as JSON
-/// inside the config folder.
+/// under $XDG_DATA_HOME/XIVBench (see XdgStorage).
 /// </summary>
 public sealed class BenchmarkSettings
 {
@@ -35,7 +52,12 @@ public sealed class BenchmarkSettings
 
     // --- Runtime (settings window; reference launcher's [wine] group) ----------
 
-    public string UmuRunPath { get; set; } = UmuLocator.Find();
+    /// <summary>
+    /// umu-run executable. Empty = auto: the bundled download under
+    /// $XDG_DATA_HOME/XIVBench/umu wins, then this path (if set and present),
+    /// then the system umu-run (see UmuResolver.Resolve).
+    /// </summary>
+    public string UmuRunPath { get; set; } = "";
     /// <summary>PROTONPATH override; empty = umu auto-selects the latest UMU-Proton.</summary>
     public string ProtonPath { get; set; } = "";
     /// <summary>Space-separated KEY=*** pairs injected into the launch environment.</summary>
@@ -82,23 +104,38 @@ public sealed class BenchmarkSettings
     // --- Persistence -----------------------------------------------------------
 
     /// <summary>
-    /// Load settings from the default config folder. The config folder is itself a
-    /// setting, so if the loaded file points somewhere else, follow it and load
-    /// from there too.
+    /// Loads settings from $XDG_DATA_HOME/XIVBench. If that file does not exist
+    /// yet, migrates the old settings (they used to live inside the config
+    /// folder) — dropping the baked-in umu-run path and the old config folder,
+    /// both of which were auto-resolved values rather than user choices.
     /// </summary>
     public static BenchmarkSettings Load()
     {
-        var settings = new BenchmarkSettings();
-        var primary = Path.Combine(settings.ConfigPath, SettingsFileName);
-        if (!File.Exists(primary))
-            return settings;
+        var path = XdgStorage.SettingsPath;
+        if (File.Exists(path))
+        {
+            var settings = Deserialize(path);
+            if (settings is not null)
+                return settings;
+        }
 
-        settings = Deserialize(primary) ?? new BenchmarkSettings();
-        var secondary = Path.Combine(settings.ConfigPath, SettingsFileName);
-        if (!string.Equals(secondary, primary, StringComparison.Ordinal) && File.Exists(secondary))
-            settings = Deserialize(secondary) ?? settings;
+        // One-time migration from the old location.
+        var legacy = Path.Combine(BenchmarkDefaults.OldConfigPath, SettingsFileName);
+        if (File.Exists(legacy))
+        {
+            var settings = Deserialize(legacy);
+            if (settings is not null)
+            {
+                // The old umu-run path was an auto-resolved system path and the
+                // old config folder no longer serves its new purpose; reset both
+                // so the bundled umu and ~/.xlcore/ffxivConfig take over.
+                settings.UmuRunPath = "";
+                settings.ConfigPath = BenchmarkDefaults.ConfigPath;
+                return settings;
+            }
+        }
 
-        return settings;
+        return new BenchmarkSettings();
     }
 
     private static BenchmarkSettings? Deserialize(string path)
@@ -115,8 +152,8 @@ public sealed class BenchmarkSettings
 
     public void Save()
     {
-        Directory.CreateDirectory(ConfigPath);
-        File.WriteAllText(Path.Combine(ConfigPath, SettingsFileName), ToJson());
+        Directory.CreateDirectory(XdgStorage.DataRoot);
+        File.WriteAllText(XdgStorage.SettingsPath, ToJson());
     }
 
     public string ToJson() => JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });

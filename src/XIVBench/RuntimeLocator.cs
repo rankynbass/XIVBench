@@ -31,6 +31,33 @@ public static class UmuLocator
 }
 
 /// <summary>
+/// Resolves which umu-run executable to use: an explicitly set path (if it
+/// exists) wins, then the bundled download under $XDG_DATA_HOME/XIVBench/umu,
+/// then the system umu-run. Returns null when nothing was found.
+/// </summary>
+public static class UmuResolver
+{
+    public static string? Resolve(BenchmarkSettings settings)
+    {
+        if (!string.IsNullOrWhiteSpace(settings.UmuRunPath) && File.Exists(settings.UmuRunPath))
+            return settings.UmuRunPath;
+        if (File.Exists(XdgStorage.BundledUmuRun))
+            return XdgStorage.BundledUmuRun;
+        var system = UmuLocator.Find();
+        return File.Exists(system) ? system : null;
+    }
+
+    /// <summary>What an empty UmuRunPath resolves to (settings-window hint).</summary>
+    public static string AutoHint()
+    {
+        if (File.Exists(XdgStorage.BundledUmuRun))
+            return XdgStorage.BundledUmuRun;
+        var system = UmuLocator.Find();
+        return File.Exists(system) ? system : "(umu-run not found)";
+    }
+}
+
+/// <summary>
 /// Finds Proton builds umu can run through PROTONPATH: directories in Steam's
 /// compatibilitytools.d that carry a 'proton' script (UMU-Proton, GE-Proton,
 /// Proton-CachyOS, ...). Empty selection = umu auto-selects the latest UMU-Proton.

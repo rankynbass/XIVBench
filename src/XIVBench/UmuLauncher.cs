@@ -1,6 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
@@ -11,8 +11,9 @@ namespace XIVBench;
 /// bare wine executable; umu wraps Proton in the Steam Runtime container).
 ///
 /// Verified on this machine (Dec 2026, umu-launcher 1.4.3 + UMU-Proton 11.0-2e):
-///  - WINEPREFIX is the user-selected prefix root; Proton places the prefix at
-///    &lt;root&gt;/pfx and creates it on first run — no separate prefix-creation step.
+///  - WINEPREFIX is the user-selected prefix root; Proton creates drive_c (and
+///    the rest of the prefix) directly under it on first run — no separate
+///    prefix-creation step.
 ///  - GAMEID must be 'umu-*' shaped or protonfixes crashes (split_id IndexError).
 ///  - The working directory (benchmark dir) is visible read-write inside the Steam
 ///    Runtime container, so the benchmark's ini/score writes land on the host.
@@ -24,7 +25,10 @@ public static class UmuLauncher
 
     public static Process Start(BenchmarkSettings settings, string exePath, IReadOnlyList<string> cmdline)
     {
-        var psi = new ProcessStartInfo(settings.UmuRunPath)
+        var umuRun = UmuResolver.Resolve(settings)
+            ?? throw new InvalidOperationException("umu-run executable not found.");
+
+        var psi = new ProcessStartInfo(umuRun)
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
@@ -71,11 +75,12 @@ public static class UmuLauncher
     {
         var cmdline = EvercoldLauncher.BuildLaunchArgs(settings, characterCreation);
         string exe = EvercoldLauncher.BenchmarkExePath(settings.BenchmarkPath);
+        var umuRun = UmuResolver.Resolve(settings) ?? settings.UmuRunPath;
 
         var sb = new StringBuilder();
         sb.AppendLine($"exe: {exe}");
         sb.AppendLine($"cwd: {settings.BenchmarkPath}");
-        sb.Append("cmd: ").AppendLine(BuildCommandLine(settings.UmuRunPath, exe, cmdline));
+        sb.Append("cmd: ").AppendLine(BuildCommandLine(umuRun, exe, cmdline));
         sb.AppendLine("env:");
         sb.AppendLine($"  WINEPREFIX={settings.PrefixPath}");
         sb.AppendLine($"  STEAM_COMPAT_DATA_PATH={settings.PrefixPath}");
@@ -85,6 +90,7 @@ public static class UmuLauncher
         if (!string.IsNullOrWhiteSpace(settings.ProtonPath))
             sb.AppendLine($"  PROTONPATH={settings.ProtonPath}");
         sb.AppendLine($"  (wine env) {settings.WineEnvironment}");
+        sb.AppendLine($"config: {settings.ConfigPath} -> {PrefixGameConfigPath(settings.PrefixPath)}");
         return sb.ToString();
     }
 
@@ -112,5 +118,43 @@ public static class UmuLauncher
         sb.AppendLine("--- stderr ---");
         sb.AppendLine(stderr);
         File.WriteAllText(logPath, sb.ToString());
+    }
+
+    /// <summary>
+    /// The prefix's "My Games" folder. umu/Proton put drive_c directly under the
+    /// prefix root (verified empirically with umu-run); the container user is
+    /// steamuser.
+    /// </summary>
+    public static string PrefixGameConfigPath(string prefixPath) =>
+        Path.Combine(prefixPath, "drive_c", "users", "steamuser",
+            "Documents", "My Games", "FINAL FANTASY XIV - A Realm Reborn");
+
+    /// <summary>
+    /// Copies every file from the selected config folder (an existing
+    /// XIVLauncher.Core or XIVonLinux ffxivConfig) into the prefix's My Games
+    /// folder, creating the destination if needed. Runs before each launch so
+    /// the benchmark sees the latest game config.
+    /// </summary>
+    public static void DeployGameConfig(BenchmarkSettings settings)
+    {
+        var dest = PrefixGameConfigPath(settings.PrefixPath);
+        Directory.CreateDirectory(dest);
+        if (!Directory.Exists(settings.ConfigPath))
+            return;
+
+        // Mirror the directory structure first (so empty folders land too).
+        foreach (var dir in Directory.GetDirectories(settings.ConfigPath, "*", SearchOption.AllDirectories))
+        {
+            var rel = Path.GetRelativePath(settings.ConfigPath, dir);
+            Directory.CreateDirectory(Path.Combine(dest, rel));
+        }
+
+        foreach (var file in Directory.GetFiles(settings.ConfigPath, "*", SearchOption.AllDirectories))
+        {
+            var rel = Path.GetRelativePath(settings.ConfigPath, file);
+            var outPath = Path.Combine(dest, rel);
+            Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
+            File.Copy(file, outPath, overwrite: true);
+        }
     }
 }
