@@ -1,0 +1,43 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="XIVBench.MainWindow"
+        Title="XIVBench"
+        Width="700" Height="640">
+    <Grid Margin="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto">
+        <TextBlock Grid.Row="0" Text="XIVBench" FontSize="26" FontWeight="Bold"/>
+        <TextBlock Grid.Row="1" Text="FFXIV benchmark launcher — Evercold" Opacity="0.7" Margin="0,2,0,14"/>
+
+        <GroupBox Grid.Row="2" Header="Folders">
+            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Benchmark" VerticalAlignment="Center" Margin="0,4"/>
+                <TextBox Grid.Row="0" Grid.Column="1" x:Name="BenchmarkPathBox" Margin="10,4" PlaceholderText="Benchmark folder"/>
+                <Button Grid.Row="0" Grid.Column="2" Content="…" Click="BrowseBenchmark_Click" Margin="0,4"/>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Prefix" VerticalAlignment="Center" Margin="0,4"/>
+                <TextBox Grid.Row="1" Grid.Column="1" x:Name="PrefixPathBox" Margin="10,4" PlaceholderText="umu/proton prefix folder"/>
+                <Button Grid.Row="1" Grid.Column="2" Content="…" Click="BrowsePrefix_Click" Margin="0,4"/>
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Config" VerticalAlignment="Center" Margin="0,4"/>
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="ConfigPathBox" Margin="10,4" PlaceholderText="XIVBench settings folder"/>
+                <Button Grid.Row="2" Grid.Column="2" Content="…" Click="BrowseConfig_Click" Margin="0,4"/>
+            </Grid>
+        </GroupBox>
+
+        <GroupBox Grid.Row="3" x:Name="ScoreGroup" Header="Score" Margin="0,12,0,0" IsVisible="False">
+            <StackPanel Margin="0,8,0,0">
+                <TextBlock x:Name="ScoreText" FontSize="40" FontWeight="Bold" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="FpsText" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+            </StackPanel>
+        </GroupBox>
+
+        <TextBlock Grid.Row="4" x:Name="StatusText" TextWrapping="Wrap" Margin="0,12,0,0" MinHeight="20"/>
+
+        <Border Grid.Row="5"/>
+
+        <Grid Grid.Row="6" ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,12,0,0">
+            <Button Grid.Column="0" Content="Settings" Click="OpenSettings_Click"/>
+            <Button Grid.Column="2" x:Name="CharCreationButton" Content="Character creation" Click="CharCreation_Click" Margin="0,0,8,0"/>
+            <Button Grid.Column="3" x:Name="LaunchButton" Content="Start benchmark" Classes="accent" Click="Launch_Click"/>
+        </Grid>
+    </Grid>
+</Window>

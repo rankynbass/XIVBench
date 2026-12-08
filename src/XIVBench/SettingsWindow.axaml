@@ -1,0 +1,266 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="XIVBench.SettingsWindow"
+        Title="XIVBench Settings"
+        Width="1000" Height="780">
+    <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto">
+
+        <!-- Runtime: the reference launcher's Wine group, on umu + Proton -->
+        <GroupBox Grid.Row="0" Header="Runtime">
+            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="umu-run" VerticalAlignment="Center" Margin="0,4"/>
+                <TextBox Grid.Row="0" Grid.Column="1" x:Name="UmuRunPathBox" Margin="10,4"/>
+                <Button Grid.Row="0" Grid.Column="2" Content="…" Click="BrowseUmuRun_Click" Margin="0,4"/>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Proton" VerticalAlignment="Center" Margin="0,4"/>
+                <ComboBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" x:Name="ProtonCombo" Margin="10,4"/>
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Environment" VerticalAlignment="Center" Margin="0,4"/>
+                <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" x:Name="EnvironmentBox" Margin="10,4"/>
+            </Grid>
+        </GroupBox>
+
+        <!-- Presets -->
+        <GroupBox Grid.Row="1" Header="Apply preset" Margin="0,12,0,0">
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <Button Content="Maximum" Click="Preset_Click" Tag="0" Margin="0,0,8,0"/>
+                <Button Content="High (Desktop)" Click="Preset_Click" Tag="1" Margin="0,0,8,0"/>
+                <Button Content="High (Laptop)" Click="Preset_Click" Tag="2" Margin="0,0,8,0"/>
+                <Button Content="Standard (Desktop)" Click="Preset_Click" Tag="3" Margin="0,0,8,0"/>
+                <Button Content="Standard (Laptop)" Click="Preset_Click" Tag="4"/>
+            </StackPanel>
+        </GroupBox>
+
+        <!-- Graphics: two columns like the reference launcher's Graphics tab -->
+        <ScrollViewer Grid.Row="2" Margin="0,12,0,0"
+                      HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <Grid ColumnDefinitions="*,*">
+                <StackPanel Grid.Column="0" Margin="0,0,6,0">
+
+                    <GroupBox Header="Display mode">
+                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Mode" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" x:Name="DisplayModeCombo" Margin="10,4">
+                                <ComboBoxItem>Windowed</ComboBoxItem>
+                                <ComboBoxItem>Fullscreen</ComboBoxItem>
+                                <ComboBoxItem>Borderless</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Resolution" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                            <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="10,8,0,0">
+                                <TextBox x:Name="ResXBox" Width="70" VerticalAlignment="Center"/>
+                                <TextBlock Text="x" VerticalAlignment="Center" Margin="6,0"/>
+                                <TextBox x:Name="ResYBox" Width="70" VerticalAlignment="Center"/>
+                            </StackPanel>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Resolution scale" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                            <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="10,8,0,0">
+                                <Slider x:Name="ResScaleSlider" Minimum="50" Maximum="100" Width="220"
+                                        VerticalAlignment="Center" ValueChanged="ResScale_ValueChanged"/>
+                                <TextBlock x:Name="ResScaleValue" Text="100%" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </StackPanel>
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Dynamic resolution" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                            <ComboBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" x:Name="ResDynamicCombo" Margin="10,8,0,0">
+                                <ComboBoxItem>Disabled</ComboBoxItem>
+                                <ComboBoxItem>Always enabled</ComboBoxItem>
+                                <ComboBoxItem>Below 30 FPS</ComboBoxItem>
+                                <ComboBoxItem>Below 60 FPS</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Upscaler" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                            <ComboBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" x:Name="UpscalerCombo" Margin="10,8,0,0">
+                                <ComboBoxItem>FSR 1.0</ComboBoxItem>
+                                <ComboBoxItem>DLSS (untested)</ComboBoxItem>
+                            </ComboBox>
+                        </Grid>
+                    </GroupBox>
+
+                    <GroupBox Header="General" Margin="0,12,0,0">
+                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                              ColumnDefinitions="Auto,*" Margin="0,8,0,0">
+                            <CheckBox Grid.Row="0" Grid.ColumnSpan="2" x:Name="LodCheck"
+                                      Content="Use lower LOD for distant objects" Margin="0,0,0,6"/>
+                            <CheckBox Grid.Row="1" Grid.ColumnSpan="2" x:Name="DynamicGrassCheck"
+                                      Content="Enable dynamic grass interaction" Margin="0,0,0,6"/>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Anti-aliasing" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="2" Grid.Column="1" x:Name="AaCombo" Margin="10,4">
+                                <ComboBoxItem>TSCMAA</ComboBoxItem>
+                                <ComboBoxItem>TSCMAA + Camera jitter</ComboBoxItem>
+                                <ComboBoxItem>FXAA</ComboBoxItem>
+                                <ComboBoxItem>Off</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Reflections" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="3" Grid.Column="1" x:Name="ReflectionsCombo" Margin="10,4">
+                                <ComboBoxItem>Maximum</ComboBoxItem>
+                                <ComboBoxItem>High</ComboBoxItem>
+                                <ComboBoxItem>Normal</ComboBoxItem>
+                                <ComboBoxItem>Off</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Transparent lighting" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="4" Grid.Column="1" x:Name="TransparentLightingCombo" Margin="10,4">
+                                <ComboBoxItem>High</ComboBoxItem>
+                                <ComboBoxItem>Normal</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Grass quality" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="5" Grid.Column="1" x:Name="GrassQualityCombo" Margin="10,4">
+                                <ComboBoxItem>High</ComboBoxItem>
+                                <ComboBoxItem>Normal</ComboBoxItem>
+                                <ComboBoxItem>Low</ComboBoxItem>
+                                <ComboBoxItem>Off</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="Parallax occlusion" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="6" Grid.Column="1" x:Name="ParallaxOcclusionCombo" Margin="10,4">
+                                <ComboBoxItem>High</ComboBoxItem>
+                                <ComboBoxItem>Standard</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="Tessellation" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="7" Grid.Column="1" x:Name="TessellationCombo" Margin="10,4">
+                                <ComboBoxItem>High</ComboBoxItem>
+                                <ComboBoxItem>Standard</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="8" Grid.Column="0" Text="Glare" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="8" Grid.Column="1" x:Name="GlareCombo" Margin="10,4">
+                                <ComboBoxItem>Standard</ComboBoxItem>
+                                <ComboBoxItem>Off</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="9" Grid.Column="0" Text="Texture resolution" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="9" Grid.Column="1" x:Name="TextureResolutionCombo" Margin="10,4">
+                                <ComboBoxItem>High</ComboBoxItem>
+                                <ComboBoxItem>Normal</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="10" Grid.Column="0" Text="Texture filter" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="10" Grid.Column="1" x:Name="TextureFilterCombo" Margin="10,4">
+                                <ComboBoxItem>16x Anisotropic</ComboBoxItem>
+                                <ComboBoxItem>8x Anisotropic</ComboBoxItem>
+                                <ComboBoxItem>4x Anisotropic</ComboBoxItem>
+                                <ComboBoxItem>Trilinear</ComboBoxItem>
+                            </ComboBox>
+                        </Grid>
+                    </GroupBox>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Margin="6,0,0,0">
+
+                    <GroupBox Header="Shadows">
+                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                              ColumnDefinitions="*,*" Margin="0,8,0,0">
+                            <CheckBox Grid.Row="0" Grid.Column="0" x:Name="ShadowLodCheck"
+                                      Content="Low character shadow LOD" Margin="0,0,0,6"/>
+                            <CheckBox Grid.Row="0" Grid.Column="1" x:Name="ShadowLodSceneCheck"
+                                      Content="Low scene shadow LOD" Margin="0,0,0,6"/>
+                            <CheckBox Grid.Row="1" Grid.Column="0" x:Name="ShadowSelfCheck"
+                                      Content="Player character shadows" Margin="0,0,0,6"/>
+                            <CheckBox Grid.Row="1" Grid.Column="1" x:Name="ShadowOtherCheck"
+                                      Content="Other character shadows" Margin="0,0,0,6"/>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Shadow resolution" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="2" Grid.Column="1" x:Name="ShadowResolutionCombo" Margin="10,4">
+                                <ComboBoxItem>High (2048)</ComboBoxItem>
+                                <ComboBoxItem>Normal (1024)</ComboBoxItem>
+                                <ComboBoxItem>Low (512)</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Shadow cascades" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="3" Grid.Column="1" x:Name="ShadowCascadingCombo" Margin="10,4">
+                                <ComboBoxItem>Best</ComboBoxItem>
+                                <ComboBoxItem>Normal</ComboBoxItem>
+                                <ComboBoxItem>Off</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Shadow softening" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="4" Grid.Column="1" x:Name="ShadowSofteningCombo" Margin="10,4">
+                                <ComboBoxItem>Strongest</ComboBoxItem>
+                                <ComboBoxItem>Strong</ComboBoxItem>
+                                <ComboBoxItem>Weak</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Shadow casters" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="5" Grid.Column="1" x:Name="ShadowCastersCombo" Margin="10,4">
+                                <ComboBoxItem>Maximum</ComboBoxItem>
+                                <ComboBoxItem>Normal</ComboBoxItem>
+                                <ComboBoxItem>Minimum</ComboBoxItem>
+                            </ComboBox>
+                        </Grid>
+                    </GroupBox>
+
+                    <GroupBox Header="Effects" Margin="0,12,0,0">
+                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                              ColumnDefinitions="Auto,*" Margin="0,8,0,0">
+                            <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,6">
+                                <CheckBox x:Name="VignetteCheck" Content="Vignette" Margin="0,0,16,0"/>
+                                <CheckBox x:Name="RadialBlurCheck" Content="Radial blur" Margin="0,0,16,0"/>
+                                <CheckBox x:Name="DepthOfFieldCheck" Content="Depth of field"/>
+                            </StackPanel>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Ambient occlusion" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="1" Grid.Column="1" x:Name="AmbientOcclusionCombo" Margin="10,4">
+                                <ComboBoxItem>GTAO (Quality)</ComboBoxItem>
+                                <ComboBoxItem>GTAO (Standard)</ComboBoxItem>
+                                <ComboBoxItem>HBAO+ (Quality)</ComboBoxItem>
+                                <ComboBoxItem>HBAO+ (Standard)</ComboBoxItem>
+                                <ComboBoxItem>Strong</ComboBoxItem>
+                                <ComboBoxItem>Weak</ComboBoxItem>
+                                <ComboBoxItem>Off</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Glare" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="2" Grid.Column="1" x:Name="GlareEffectCombo" Margin="10,4">
+                                <ComboBoxItem>Normal</ComboBoxItem>
+                                <ComboBoxItem>Low</ComboBoxItem>
+                                <ComboBoxItem>Off</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Water refraction" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="3" Grid.Column="1" x:Name="WaterRefractionCombo" Margin="10,4">
+                                <ComboBoxItem>Normal</ComboBoxItem>
+                                <ComboBoxItem>Low</ComboBoxItem>
+                                <ComboBoxItem>Off</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Cloud quality" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="4" Grid.Column="1" x:Name="CloudQualityCombo" Margin="10,4">
+                                <ComboBoxItem>Maximum</ComboBoxItem>
+                                <ComboBoxItem>High</ComboBoxItem>
+                                <ComboBoxItem>Normal</ComboBoxItem>
+                            </ComboBox>
+                        </Grid>
+                    </GroupBox>
+
+                    <GroupBox Header="Movement physics" Margin="0,12,0,0">
+                        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" Margin="0,8,0,0">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Player character" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="0" Grid.Column="1" x:Name="MovementSelfCombo" Margin="10,4">
+                                <ComboBoxItem>Full</ComboBoxItem>
+                                <ComboBoxItem>Simple</ComboBoxItem>
+                                <ComboBoxItem>Off</ComboBoxItem>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Other characters" VerticalAlignment="Center" Margin="0,4"/>
+                            <ComboBox Grid.Row="1" Grid.Column="1" x:Name="MovementOtherCombo" Margin="10,4">
+                                <ComboBoxItem>Full</ComboBoxItem>
+                                <ComboBoxItem>Simple</ComboBoxItem>
+                                <ComboBoxItem>Off</ComboBoxItem>
+                            </ComboBox>
+                        </Grid>
+                    </GroupBox>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" Margin="0,12,0,0">
+            <TextBlock Grid.Column="0" x:Name="SettingsStatus" VerticalAlignment="Center"/>
+            <Button Grid.Column="1" Content="Save" Click="Save_Click" Margin="0,0,8,0"/>
+            <Button Grid.Column="2" Content="Close" Click="Close_Click"/>
+        </Grid>
+    </Grid>
+</Window>
