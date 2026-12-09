@@ -11,6 +11,13 @@
         <Version>0.1.0</Version>
         <FileVersion>$(Version)</FileVersion>
         <AssemblyVersion>$(Version)</AssemblyVersion>
+        <!-- Self-contained Linux deployment: bundles the .NET runtime so users
+             don't need a preinstalled runtime. Linux-only (umu/Proton), so a
+             single linux-x64 RID. No trimming — Avalonia's XAML loading uses
+             reflection and doesn't trim safely. -->
+        <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+        <SelfContained>true</SelfContained>
+        <PublishSelfContained>true</PublishSelfContained>
     </PropertyGroup>
 
     <ItemGroup>

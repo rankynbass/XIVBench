@@ -47,8 +47,12 @@ All three are selectable in the main window (and persisted).
 
 ```sh
 dotnet build src/XIVBench/XIVBench.csproj
-./src/XIVBench/bin/Debug/net10.0/XIVBench
+./src/XIVBench/bin/Debug/net10.0/linux-x64/XIVBench
 ```
+
+The build is **self-contained** (`linux-x64`): the .NET runtime is bundled into
+the output, so no preinstalled runtime is needed. `dotnet publish` produces the
+same self-contained deployment.
 
 ## Using it
 
