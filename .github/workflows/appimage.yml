@@ -1,0 +1,51 @@
+name: appimage
+
+on:
+  push:
+    branches: [master, main]
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  appimage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # appimagetool is not preinstalled on the runner; fetch the AppImageKit build.
+      - name: Install appimagetool
+        run: |
+          curl -sL https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage -o appimagetool
+          chmod +x appimagetool
+
+      # publish-appimage.conf drives the build: self-contained single-file publish
+      # -> AppDir -> appimagetool. Produces AppImages/XIVBench-x86_64.AppImage.
+      # appimagetool is run extracted so the runner needs no FUSE.
+      - name: Build AppImage
+        run: ./publish-appimage -y
+        env:
+          APPIMAGETOOL_COMMAND: ./appimagetool --appimage-extract-and-run
+
+      # Confirm the packaged AppImage actually executes (headless, no UI).
+      - name: Sanity check (AppImage selftest)
+        run: ./AppImages/XIVBench-x86_64.AppImage --appimage-extract-and-run --selftest > /dev/null
+
+      # Version the artifact from the csproj <Version> (single source of truth).
+      - name: Prepare artifact
+        run: |
+          VERSION=$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' src/XIVBench/XIVBench.csproj | head -1)
+          mv AppImages/XIVBench-x86_64.AppImage "AppImages/XIVBench-${VERSION}-x86_64.AppImage"
+          echo "ARTIFACT=XIVBench-${VERSION}-x86_64" >> "$GITHUB_ENV"
+          echo "APPIMAGE=AppImages/XIVBench-${VERSION}-x86_64.AppImage" >> "$GITHUB_ENV"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: ${{ env.APPIMAGE }}
+          if-no-files-found: error
