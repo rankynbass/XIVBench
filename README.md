@@ -45,14 +45,21 @@ All three are selectable in the main window (and persisted).
 
 ## Build & run
 
+Development build — a self-contained folder (many files, fine for running locally):
+
 ```sh
 dotnet build src/XIVBench/XIVBench.csproj
 ./src/XIVBench/bin/Debug/net10.0/linux-x64/XIVBench
 ```
 
-The build is **self-contained** (`linux-x64`): the .NET runtime is bundled into
-the output, so no preinstalled runtime is needed. `dotnet publish` produces the
-same self-contained deployment.
+Deployment publish — bundles the .NET runtime and every assembly into a single
+native linux-x64 executable, plus the two native rendering libs it needs (Skia,
+HarfBuzz). No loose `.dll` assemblies (mirrors XIVonLinux):
+
+```sh
+dotnet publish src/XIVBench/XIVBench.csproj -c Release -o dist
+./dist/XIVBench
+```
 
 ## Using it
 
